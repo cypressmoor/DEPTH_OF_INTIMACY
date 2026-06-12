@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Deep Intimacy Orientation Test / 亲密关系深层倾向测试</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --primary: #4f46e5;
+            --agree-color: #10b981;
+            --disagree-color: #ef4444;
+            --border-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 0 20px;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* 顶部进度条 */
+        .progress-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background-color: var(--border-color);
+            z-index: 1000;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #6366f1, var(--primary));
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* 容器与卡片 */
+        .container {
+            width: 100%;
+            max-width: 650px;
+            margin-top: 60px;
+            margin-bottom: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            padding: 40px 30px;
+            width: 100%;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.03);
+            border: 1px solid rgba(0, 0, 0, 0.02);
+            text-align: center;
+            display: none;
+            animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 欢迎页 */
+        .welcome-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text-main);
+        }
+        .welcome-subtitle {
+            font-size: 14px;
+            color: var(--text-sub);
+            margin-bottom: 35px;
+            line-height: 1.6;
+        }
+
+        /* 题目文本 */
+        .question-en {
+            font-size: 20px;
+            font-weight: 700;
+            line-height: 1.4;
+            margin-bottom: 12px;
+            color: var(--text-main);
+            padding: 0 10px;
+        }
+
+        .question-zh {
+            font-size: 14px;
+            color: var(--text-sub);
+            line-height: 1.5;
+            margin-bottom: 45px;
+        }
+
+        /* 16p 经典 7 选项矩阵 */
+        .options-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .labels-container {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 480px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .label-agree { color: var(--agree-color); }
+        .label-disagree { color: var(--disagree-color); }
+
+        .circles-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 480px;
+            position: relative;
+        }
+
+        /* 贯穿圆圈的轴线 */
+        .circles-container::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 10%;
+            right: 10%;
+            height: 2px;
+            background-color: var(--border-color);
+            z-index: 1;
+            transform: translateY(-50%);
+        }
+
+        .circle-option {
+            position: relative;
+            z-index: 2;
+            background-color: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        /* 由小变大的节奏感（对称设计） */
+        .size-3 { width: 44px; height: 44px; border-color: var(--agree-color); }
+        .size-2 { width: 36px; height: 36px; border-color: rgba(16, 185, 129, 0.6); }
+        .size-1 { width: 28px; height: 28px; border-color: rgba(16, 185, 129, 0.4); }
+        .size-0 { width: 22px; height: 22px; border-color: var(--text-sub); }
+        .size--1 { width: 28px; height: 28px; border-color: rgba(239, 68, 68, 0.4); }
+        .size--2 { width: 36px; height: 36px; border-color: rgba(239, 68, 68, 0.6); }
+        .size--3 { width: 44px; height: 44px; border-color: var(--disagree-color); }
+
+        /* 选中态样式 */
+        .circle-option.selected.agree-side {
+            background-color: var(--agree-color);
+            border-color: var(--agree-color);
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+        }
+        .circle-option.selected.disagree-side {
+            background-color: var(--disagree-color);
+            border-color: var(--disagree-color);
+            box-shadow: 0 0 12px rgba(239, 68, 68, 0.4);
+        }
+        .circle-option.selected.neutral-side {
+            background-color: var(--text-sub);
+            border-color: var(--text-sub);
+            box-shadow: 0 0 8px rgba(100, 116, 139, 0.3);
+        }
+
+        /* 按钮通用 */
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 36px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        /* 结果页样式 */
+        .result-code {
+            font-size: 48px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        .result-name {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 24px;
+        }
+
+        .result-summary {
+            font-size: 16px;
+            font-style: italic;
+            color: var(--primary);
+            background-color: #f5f3ff;
+            padding: 12px 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            display: inline-block;
+        }
+
+        .result-section {
+            text-align: left;
+            margin-bottom: 25px;
+        }
+
+        .result-section h4 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 8px;
+            border-left: 4px solid var(--primary);
+            padding-left: 10px;
+        }
+
+        .result-section p {
+            font-size: 14px;
+            color: var(--text-sub);
+            line-height: 1.6;
+            padding-left: 14px;
+        }
+
+        .tag-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin: 30px 0;
+        }
+
+        .tag {
+            background-color: #f1f5f9;
+            color: var(--text-sub);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .retry-btn {
+            background-color: transparent;
+            color: var(--text-sub);
+            border: 1px solid var(--border-color);
+            box-shadow: none;
+            margin-top: 15px;
+        }
+
+        /* 移动端细化适配 */
+        @media (max-width: 480px) {
+            .card { padding: 35px 20px; }
+            .question-en { font-size: 18px; }
+            .labels-container { padding: 0 4px; }
+            .circles-container { padding: 0 4px; }
+            .size-3, .size--3 { width: 38px; height: 38px; }
+            .size-2, .size--2 { width: 32px; height: 32px; }
+            .size-1, .size--1 { width: 25px; height: 25px; }
+            .size-0 { width: 18px; height: 18px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="container">
+        <div class="card active" id="welcomeCard">
+            <h2 class="welcome-title">Deep Intimacy Orientation Test</h2>
+            <p class="welcome-subtitle">亲密关系深层倾向测试</p>
+            <p class="welcome-subtitle" style="margin-top: -20px; font-size: 13px;">
+                本测试探入潜意识中的支配、信任与边界机制。<br>请剥离社会伪装，凭借第一直觉作出选择。
+            </p>
+            <button class="btn" onclick="startTest()">开始测试 · Start</button>
+        </div>
+
+        <div id="questionsContainer"></div>
+
+        <div class="card" id="resultCard">
+            <div class="result-code" id="resCode">ARCH</div>
+            <div class="result-name" id="resName">掌控引航者</div>
+            <div class="result-summary" id="resSummary">“有条不紊的秩序，是我爱你的最高形式。”</div>
+            
+            <div class="result-section">
+                <h4>深度性格描述 / Profile</h4>
+                <p id="resDesc"></p>
+            </div>
+            <div class="result-section">
+                <h4>亲密关系映射 / In Intimacy</h4>
+                <p id="resIntimacy"></p>
+            </div>
+            <div class="result-section">
+                <h4>绝对安全边界 / Boundaries</h4>
+                <p id="resBoundary"></p>
+            </div>
+
+            <div class="tag-container" id="resTags"></div>
+
+            <button class="btn retry-btn" onclick="retryTest()">再测一次 · Retry</button>
+        </div>
+    </div>
+
+    <script>
+        // 20道直击边缘、让人微微一愣的硬核双语题目
+        const questions = [
+            // 维度①：谁来主导节奏
+            { id: 1, weight: 1, en: "I feel more at ease when my partner sets the itinerary and rhythm of our private time.", zh: "当对方安排好所有私密相处的时间和节奏时，我反而会觉得更松弛。" },
+            { id: 2, weight: -1, en: "I subconsciously steer the conversation or vibe to keep things under control.", zh: "在相处中，我会下意识地引导话题或气氛，确保一切待在我的“掌控区域”内。" },
+            { id: 3, weight: -1, en: "If a date doesn't follow my dynamic layout, I secretly feel agitated.", zh: "如果约会的过程没有按照我脑海里的动态布局走，我内心深处会泛起一丝躁郁。" },
+            { id: 4, weight: 1, en: "I enjoy the feeling of being pulled forward by someone with a strong will.", zh: "我很享受被一个意志强大的人强行带着往前走的感觉。" },
+            
+            // 维度②：对“被支配/被命令”的真实反应
+            { id: 5, weight: 1, en: "A firm, explicit order from my partner arouses me more than a polite request.", zh: "伴侣一句坚定、不容置疑的命令，比带有教养的商量更能让我兴奋。" },
+            { id: 6, weight: -1, en: "Being told exactly what to do by my partner triggers an immediate reflex of resistance.", zh: "当对方清晰地指使我做事时，我第一反应是戒备和本能的抗拒。" },
+            { id: 7, weight: 1, en: "Surrendering my decision-making power in certain moments brings me absolute peace.", zh: "在某些特定时刻，把决定权彻底双手奉上，能带给我绝对的平静。" },
+            { id: 8, weight: -1, en: "I like seeing my partner yield to my demands without questioning them.", zh: "我喜欢看到对方毫不质疑地对我的要求妥协低头。" },
+
+            // 维度③：主动给予 vs 被动承受
+            { id: 9, weight: -1, en: "I find immense pleasure in orchestrating my partner's emotional fluctuations.", zh: "精心设计并调动对方的情绪起伏，能让我获得极大的隐秘满足感。" },
+            { id: 10, weight: 1, en: "I prefer to be the canvas being painted, rather than the artist holding the brush.", zh: "相较于做拿着画笔的创作者，我更希望做那幅任人涂抹的画布。" },
+            { id: 11, weight: -1, en: "I get frustrated if my partner does not completely absorb the rules I set.", zh: "如果对方没有全盘吸收我输出的相处规则，我会感到一种挫败感。" },
+            { id: 12, weight: 1, en: "I like immersing myself in the sensory experiences assigned entirely by them.", zh: "我喜欢整个人浸泡在对方单方面赋予我的感官体验中。" },
+
+            // 维度④：信任后打开 vs 直接打开
+            { id: 13, weight: -1, en: "I must run exhaustive safety checks on my partner before showing my hidden side.", zh: "在展现隐秘的狂热前，我需要对伴侣进行长期、高频的安全性底线测试。" },
+            { id: 14, weight: 1, en: "The moment an intense vibe hits, I can immediately abandon all caution.", zh: "只要当下的气氛足够热烈，我可以瞬间丢弃所有理智的防线。" },
+            { id: 15, weight: -1, en: "True vulnerability only surfaces for me after a cold, rational assessment.", zh: "我真正的脆弱，只会在对对方进行冷酷理性的评估通过后才会显露。" },
+            { id: 16, weight: 1, en: "I easily let down my guard based solely on an intuitive spiritual connection.", zh: "仅凭一种直觉上的灵魂共鸣，我就能瞬间卸下所有伪装与盔甲。" },
+
+            // 维度⑤：用“不”测试 vs 直接表达边界
+            { id: 17, weight: -1, en: "I sometimes say 'no' just to see how hard my partner will push or pursue.", zh: "有时我嘴上说“不”，只是为了试探对方会用多大的力度强行推进或挽留。" },
+            { id: 18, weight: 1, en: "When my threshold is reached, I will explicitly halt it rather than drop hints.", zh: "一旦触及底线，我会立刻亮出红牌叫停，而不是用委婉的推拉让对方去猜。" },
+            { id: 19, weight: -1, en: "I prefer a partner who can see through my feigned rejection and dominate anyway.", zh: "我更欣赏能看穿我口是心非的拒绝、并能强势破局将我压制的伴侣。" },
+            { id: 20, weight: 1, en: "Ambiguous micro-tests exhaust me; I demand unconditional clarity about limits.", zh: "隐晦的微观试探让我疲惫，我需要伴侣对彼此的红线有绝对清晰的明示。" }
+        ];
+
+        // 结果矩阵
+        const results = {
+            "SOVR": {
+                code: "SOVR",
+                name: "深域掌控者 / The Sovereign",
+                summary: "“秩序与绝对的占有，是我构建爱的唯一神殿。”",
+                desc: "你拥有极强的精神领地意识。在潜意识中，你将亲密关系视为一个需要精心经营与高维统筹的磁场。你擅长捕捉伴侣的心理缝隙，并通过制定规则、引导节奏来建立长久的安全感。你不会轻易交出核心信任，但一旦锁定目标，就会展现出无与伦比的专注力与保护欲。",
+                intimacy: "你喜欢扮演引航者和规则输出者，享受对方对你意志的绝对顺从。你用高标准的照料与责任心包裹你的支配欲，让对方在你的精神羽翼下感到绝对的安全。",
+                boundary: "不容许任何欺瞒与背叛。一旦对方试图通过隐瞒或反向试探来挑战你的权威底线，你会瞬间收回所有纵容，变得冷酷而决绝。",
+                tags: ["#绝对主导", "#意志秩序", "#深层掌控", "#高敏防御", "#统筹者"]
+            },
+            "SWAN": {
+                code: "SWAN",
+                name: "曜白极光 / The Aurora Swan",
+                summary: "“我的臣服，是我赐予你最高形式的信任。”",
+                desc: "你是一个极其纯粹的精神交付者。你的内心深处隐藏着一片开阔且感性的原野，极度渴望被强大的意志看穿并全盘接纳。你拥有极高的共情能力，能够在外人无法察觉的微观语境中，精准感应到伴侣的支配信号并主动配合。对你而言，阶段性的放弃思考、将自己完全交托出去，是最极致的解压与享受。",
+                intimacy: "你完美适配被动承受的艺术。在伴侣明确、强势的节奏带动下，你能激发出最深层的依恋。你渴望被包裹、被指引、被浓烈的占有欲所填满。",
+                boundary: "不能接受粗暴、没有灵魂共鸣的盲目命令。你的顺从只留给懂你脆弱的人，一旦发现对方缺乏真正的体恤，你会彻底对这段关系死心。",
+                tags: ["#深层交托", "#灵魂共鸣", "#高宽容度", "#感官沉浸", "#安全依恋"]
+            },
+            "ALCH": {
+                code: "ALCH",
+                name: "迷雾炼金术士 / The Alchemist",
+                summary: "“在推拉与反复试探中，我们才能淬炼出真金。”",
+                desc: "你是一个深谙心理博弈的高手。在亲密关系里，你抗拒一成不变的稳定架构，更迷恋高频率的情绪激荡。你习惯用“拒绝”去测试对方的坚定程度，用隐晦的红线去诱导伴侣跨越。你游走在支配与服从的模糊边界上，通过周而复始的张力测试来确立自己是被爱着的。你的打开过程极其漫长，极具神秘感。",
+                intimacy: "关系就像一场永不落幕的谍战剧。你通过高超的情绪拉扯来感受爱意，既想掌控局势，又渴望在某一瞬间被对方强大的攻势彻底击溃。",
+                boundary: "极度厌恶平庸与索然无味。如果对方读不懂你的口是心非或者早早放弃了追逐，你会迅速感到幻灭并关闭心门。",
+                tags: ["#情绪张力", "#机制博弈", "#微观试探", "#推拉艺术", "#防御性高热"]
+            },
+            "ANCH": {
+                code: "ANCH",
+                name: "磐石锚定者 / The Iron Anchor",
+                summary: "“清晰的红线之外是绝对的自由，红线之内是绝对的真诚。”",
+                desc: "你是一个拥有极其强大、理性精神内核的人。在亲密关系中，你极度崇尚“高透明度”与“直白主义”。你不需要通过精细的权力博弈或隐晦的推拉来证明爱，你只需要双方坦诚相待。你对自己的边界认识得异常清晰，不打算去支配别人，也绝不容许任何人以爱的名义对你进行精神倾轧。",
+                intimacy: "追求并行的双轨制相处模式。你更倾向于直截了当地表达诉求，雷厉风行地划定边界。你给对方充分的自由，也要求对方给予你同等的尊重与清晰度。",
+                boundary: "绝对不能忍受任何形式的精神控制、PUA或黏糊不清的冷暴力。任何越过你边界的试探，都会遭遇你毫不留情的正面阻击。",
+                tags: ["#边界清晰", "#高透明度", "#独立人格", "#直白主义", "#拒绝内耗"]
+            }
+        };
+
+        let userAnswers = [];
+
+        // 动态初始化所有题目卡片
+        function initQuestions() {
+            const container = document.getElementById('questionsContainer');
+            questions.forEach((q, index) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.id = `qCard-${index}`;
+                
+                card.innerHTML = `
+                    <div class="question-en"><b>${q.en}</b></div>
+                    <div class="question-zh">${q.zh}</div>
+                    <div class="options-wrapper">
+                        <div class="labels-container">
+                            <span class="label-agree">AGREE 同意</span>
+                            <span class="label-disagree">DISAGREE 不同意</span>
+                        </div>
+                        <div class="circles-container">
+                            <div class="circle-option size-3 agree-side" onclick="selectOption(${index}, 3)"></div>
+                            <div class="circle-option size-2 agree-side" onclick="selectOption(${index}, 2)"></div>
+                            <div class="circle-option size-1 agree-side" onclick="selectOption(${index}, 1)"></div>
+                            <div class="circle-option size-0 neutral-side" onclick="selectOption(${index}, 0)"></div>
+                            <div class="circle-option size--1 disagree-side" onclick="selectOption(${index}, -1)"></div>
+                            <div class="circle-option size--2 disagree-side" onclick="selectOption(${index}, -2)"></div>
+                            <div class="circle-option size--3 disagree-side" onclick="selectOption(${index}, -3)"></div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function startTest() {
+            document.getElementById('welcomeCard').classList.remove('active');
+            document.getElementById('qCard-0').classList.add('active');
+            updateProgressBar(0);
+        }
+
+        function selectOption(qIndex, val) {
+            // 高亮当前选中效果
+            const container = document.getElementById(`qCard-${qIndex}`);
+            const circles = container.querySelectorAll('.circle-option');
+            circles.forEach(c => c.classList.remove('selected'));
+            
+            // 找到对应的节点加 selected 
+            const clickedCircle = circles[3 - val]; // 映射关系：值3在索引0，值-3在索引6
+            if(clickedCircle) clickedCircle.classList.add('selected');
+
+            // 存储结果
+            userAnswers[qIndex] = val * questions[qIndex].weight;
+
+            // 丝滑延迟切换，提升视觉节奏感
+            setTimeout(() => {
+                container.classList.remove('active');
+                const nextIndex = qIndex + 1;
+                if (nextIndex < questions.length) {
+                    document.getElementById(`qCard-${nextIndex}`).classList.add('active');
+                    updateProgressBar(nextIndex);
+                } else {
+                    showResult();
+                }
+            }, 260);
+        }
+
+        function updateProgressBar(currentIndex) {
+            const percent = ((currentIndex) / questions.length) * 100;
+            document.getElementById('progressBar').style.width = `${percent}%`;
+        }
+
+        function showResult() {
+            document.getElementById('progressBar').style.width = '100%';
+            
+            // 算法逻辑：
+            // 维度 1 & 2 & 3 综合算支配/顺从分 (Dominance vs Submission) -> 控制核心
+            // 维度 4 & 5 综合算信任机制分 (博弈拉扯 vs 直白锚定) -> 边界核心
+            
+            let domSubScore = 0; // 正分偏向顺从(交托)，负分偏向支配(掌控)
+            let trustEdgeScore = 0; // 正分偏向直白，负分偏向博弈拉扯
+
+            for(let i=0; i<12; i++) {
+                domSubScore += userAnswers[i] || 0;
+            }
+            for(let i=12; i<20; i++) {
+                trustEdgeScore += userAnswers[i] || 0;
+            }
+
+            let resultKey = "ANCH";
+            if (domSubScore < 0 && trustEdgeScore <= 0) {
+                resultKey = "SOVR"; // 支配 + 博弈/高防 = 深域掌控者
+            } else if (domSubScore >= 0 && trustEdgeScore <= 0) {
+                resultKey = "ALCH"; // 顺从偏向 + 博弈拉扯 = 迷雾炼金术士
+            } else if (domSubScore < 0 && trustEdgeScore > 0) {
+                resultKey = "ANCH"; // 支配/独立 + 直白清晰 = 磐石锚定者
+            } else if (domSubScore >= 0 && trustEdgeScore > 0) {
+                resultKey = "SWAN"; // 顺从/大开 + 直白交付 = 曜白极光
+            }
+
+            const data = results[resultKey];
+
+            // 渲染数据
+            document.getElementById('resCode').innerText = data.code;
+            document.getElementById('resName').innerText = data.name;
+            document.getElementById('resSummary').innerText = data.summary;
+            document.getElementById('resDesc').innerText = data.desc;
+            document.getElementById('resIntimacy').innerText = data.intimacy;
+            document.getElementById('resBoundary').innerText = data.boundary;
+
+            // 渲染标签
+            const tagContainer = document.getElementById('resTags');
+            tagContainer.innerHTML = "";
+            data.tags.forEach(t => {
+                const span = document.createElement('span');
+                span.className = 'tag';
+                span.innerText = t;
+                tagContainer.appendChild(span);
+            });
+
+            // 展示结果卡片
+            document.getElementById('resultCard').classList.add('active');
+        }
+
+        function retryTest() {
+            userAnswers = [];
+            document.getElementById('resultCard').classList.remove('active');
+            
+            // 清空所有卡片的选中态
+            const allCards = document.querySelectorAll('.card');
+            allCards.forEach(c => {
+                c.classList.remove('active');
+                const circles = c.querySelectorAll('.circle-option');
+                circles.forEach(circle => circle.classList.remove('selected'));
+            });
+
+            document.getElementById('welcomeCard').classList.add('active');
+            document.getElementById('progressBar').style.width = '0%';
+        }
+
+        // 初始化
+        window.onload = function() {
+            initQuestions();
+        };
+    </script>
+</body>
+</html>
